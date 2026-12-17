@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Downcle 整站自建 Demo - 演示入口</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#17202a;--sub:#7f8a94;--line:#e8ecf0;--bg:#f4f6f9;--navy:#1C3575;--blue:#0a85f1;--orange:#ffaa2b}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:36px 20px 56px}
+
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:30px 30px 26px;color:#fff;background:linear-gradient(135deg,#141f3d 0%,#1C3575 52%,#2a57b0 100%);margin-bottom:22px}
+.hero::after{content:'';position:absolute;right:-70px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+.hero::before{content:'';position:absolute;right:70px;bottom:-110px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
+.hero .eyebrow{font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.66);text-transform:uppercase}
+.hero h1{font-size:27px;font-weight:700;letter-spacing:.5px;margin-top:10px;line-height:1.35}
+.hero p{font-size:13px;color:rgba(255,255,255,.8);margin-top:10px;max-width:640px;line-height:1.75}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero .meta span{font-size:11.5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);padding:4px 11px;border-radius:14px}
+
+h2{font-size:15px;font-weight:600;margin:26px 0 12px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+h2 .n{font-size:11px;color:#b6bec6;font-weight:400;letter-spacing:1px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.pcard{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(23,32,42,.05);display:flex;flex-direction:column;transition:.18s;text-decoration:none;color:inherit;border:1px solid transparent}
+.pcard:hover{transform:translateY(-2px);border-color:#cfe3f8;box-shadow:0 10px 24px rgba(23,32,42,.09)}
+.pcard .role{font-size:11px;letter-spacing:.6px;color:#fff;background:var(--navy);padding:3px 9px;border-radius:5px;align-self:flex-start}
+.pcard .role.c{background:#0a85f1}
+.pcard .role.p{background:#5a6b82}
+.pcard .t{font-size:16px;font-weight:600;margin-top:12px}
+.pcard .d{font-size:12.5px;color:#6d7781;line-height:1.75;margin-top:8px;flex:1}
+.pcard .go{font-size:12.5px;color:var(--blue);font-weight:600;margin-top:14px;display:flex;align-items:center;gap:5px}
+
+.note{background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 2px 8px rgba(23,32,42,.05)}
+.note li{list-style:none;display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed #eef1f4;font-size:13px;color:#4a545e;line-height:1.7}
+.note li:last-child{border-bottom:none}
+.note li b{color:var(--ink);font-weight:600;flex-shrink:0;min-width:96px}
+.note li .w{color:#c07a10}
+.foot{font-size:11px;color:#aab2ba;text-align:center;margin-top:26px;line-height:1.9}
+
+.stage{margin-top:18px;background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(23,32,42,.05);overflow:hidden}
+.stage[hidden]{display:none}
+.stage .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fafbfd}
+.stage .bar .nm{font-size:12.5px;font-weight:600;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stage .bar a,.stage .bar button{font-size:12px;color:var(--blue);background:#fff;border:1px solid #d6e4f5;border-radius:7px;padding:4px 10px;cursor:pointer;text-decoration:none;font-family:inherit}
+.stage .bar a:hover,.stage .bar button:hover{background:#f0f7ff}
+.stage iframe{display:block;width:100%;border:0;height:760px;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<script>
+function openDemo(href, name, card) {
+  var stage = document.getElementById('stage');
+  var frame = document.getElementById('stageFrame');
+  document.getElementById('stageName').textContent = name + ' · ' + href;
+  document.getElementById('stageOpen').setAttribute('href', href);
+  frame.setAttribute('src', href);
+  stage.hidden = false;
+  document.querySelectorAll('.pcard').forEach(function (c) { c.style.outline = ''; });
+  if (card) card.style.outline = '2px solid #cfe3f8';
+  if (stage.scrollIntoView) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return false;
+}
+function closeDemo() {
+  var stage = document.getElementById('stage');
+  document.getElementById('stageFrame').setAttribute('src', 'about:blank');
+  stage.hidden = true;
+  document.querySelectorAll('.pcard').forEach(function (c) { c.style.outline = ''; });
+}
+</script>
+  <div class="hero">
+    <div class="eyebrow">downcle · liuqiao group</div>
+    <h1>Downcle 羽绒溯源与订单管理<br>整站自建 Demo</h1>
+    <p>对应 2026-12-16《柳桥羽绒_正式报价单_v4.xlsx》系统软件 39 项范围中与演示直接相关的部分（企业后台订单进度维护、品牌方端我的订单与扫码确认收货、消费者查询结果页）。演示含客户订单进度页（按客户 V4 样张）、企业后台、消费者扫码溯源页三端，可现场联动。</p>
+    <div class="meta">
+      <span>订单生产 · 6 节点</span>
+      <span>对外统一成品批次号</span>
+      <span>确认收货演示态</span>
+      <span>演示数据均为虚构</span>
+      <span>2026-12-16</span>
+    </div>
+  </div>
+
+  <h2>三端入口<span class="n">按讲解顺序打开</span></h2>
+  <div class="grid">
+    <a class="pcard" href="pc-admin.html" onclick="return openDemo('pc-admin.html','PC 后台 · 订单进度维护',this)">
+      <span class="role p">PC 后台 · 业务人员</span>
+      <div class="t">订单进度维护</div>
+      <div class="d">订单列表、订单进度维护（展示层 6 节点）、发货登记与运输信息、确认收货回传、变更记录；右侧内嵌客户手机预览，点「完成当前节点」客户页实时同步。</div>
+      <div class="go">打开 PC 后台 →</div>
+    </a>
+    <a class="pcard" href="h5-order-progress.html" onclick="return openDemo('h5-order-progress.html','H5 · 订单查询（to B 品牌客户）',this)">
+      <span class="role c">H5 · 品牌客户（to B）</span>
+      <div class="t">订单查询</div>
+      <div class="d">按客户 V4 样张九模块：品牌信息、客户订单、产品信息、订单类型、当前进度、动态溯源、品质凭证、订单资料区、运输信息、确认收货。当前示例 DC-DEMO-001，进度 2/6。</div>
+      <div class="go">打开 to B 订单页 →</div>
+    </a>
+    <a class="pcard" href="h5-trace.html" onclick="return openDemo('h5-trace.html','H5 · 品质溯源（to C 消费者）',this)">
+      <span class="role">H5 · 消费者（to C）</span>
+      <div class="t">品质溯源</div>
+      <div class="d">扫码后看到的消费者溯源页：4 个节点（源头产地、原料采集与初加工、专业水洗与分选、品质检测）+ 品牌信息 + 品质凭证；示例为成品出库后的完整档案。</div>
+      <div class="go">打开 to C 溯源页 →</div>
+    </a>
+  </div>
+
+  <div class="stage" id="stage" hidden>
+    <div class="bar">
+      <span class="nm" id="stageName"></span>
+      <a id="stageOpen" href="#" target="_blank" rel="noopener">新窗口打开</a>
+      <button type="button" onclick="closeDemo()">关闭</button>
+    </div>
+    <iframe id="stageFrame" title="Demo 预览" src="about:blank"></iframe>
+  </div>
+
+  <h2>演示要点与边界<span class="n">不做的事也在里面</span></h2>
+  <div class="note">
+    <ul>
+      <li><b>客户订单进度页</b>按客户 V4 样张九模块制作：无图片、文字状态、节点附日期、仅地区、内部质检报告放订单资料区、对外统一成品批次号、运输信息含车辆 / 车牌 / 司机电话、确认收货演示态。</li>
+      <li><b>6 个节点</b>原料采集 → 原料粗洗 → 精细加工 → 拼配打包 → 品质检验 → 产品出库；前 4 个节点无最终批次号，页面批次号在出库前以订单号占位（对应风险表）。</li>
+      <li><b>确认收货</b>对应报价单 v4 品牌方端「扫码确认收货」：发货后客户扫码进入订单页确认，回传后台；是否「确认 + 收货」两个动作仍在等客户法务确认。</li>
+      <li><b>to C 溯源页</b>为示例完整档案：正常逻辑下成品批次出库后消费者扫码才可见 4 个节点，未出库不开放；另含「品牌信息」展示块（对应报价单 v4 第 34 项及「内容管理·品牌保护」）。</li>
+      <li><b>演示范围</b>只做订单进度维护、客户订单查询与消费者查询相关页面；工厂端小程序/PDA（工厂接单、环节填报、发货管理）、品牌方端吊牌管理（申请收货 / 使用登记 / 报废 / 退回）、企业后台标签订单管理、防伪报表、经营报表、内容管理、协会同步、系统测试等未做界面，按报价单 v4 列入整站范围。</li>
+      <li><b class="w">全部数据为虚构示例</b>，仅用于方案沟通，不得作为对外承诺或报价依据。</li>
+    </ul>
+  </div>
+
+  <div class="foot">整站自建 Demo v1 · 2026-12-16 · 对应《柳桥羽绒_正式报价单_v4.xlsx》系统软件 39 项（12-16）与《柳桥_系统需求文档.md》（12-15 定稿）<br>演示入口 index.html · 讲解脚本见「使用说明与讲解脚本.md」</div>
+</div>
+</body>
+</html>

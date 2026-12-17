@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>订单进度维护 - IP授权管控系统</title>
+<link rel="stylesheet" href="super8.css">
+<style>
+  /* 本页专用：演示布局，不改框架组件本身 */
+  .progress-layout { display: block; }
+  .progress-main { min-width: 0; }
+  .progress-aside { width: 392px; }
+  .progress-aside .card { padding: 14px; }
+  @media (min-width: 1400px) {
+    .progress-main { padding-right: 410px; }
+    .progress-aside { position: fixed; top: 70px; right: 16px; width: 392px; max-height: calc(100vh - 86px); overflow-y: auto; }
+  }
+  @media (max-width: 1399px) {
+    .progress-aside { width: 100%; }
+    .progress-aside .card { max-width: 460px; }
+  }
+
+  /* 6 个节点压缩进一屏 */
+  .steps { padding: 13px 14px; margin-bottom: 10px; }
+  .steps .step-line { width: 26px; margin: 0 6px; }
+  .steps .step-item .sn { width: 24px; height: 24px; font-size: 12px; margin-right: 6px; }
+  .steps .step-item .sl { font-size: 12px; }
+
+  .data-table { min-width: auto; }
+  .data-table tbody tr.sel td { background: #ecf5ff; }
+  .data-table tbody tr.sel td:last-child { background: #ecf5ff; }
+
+  .node-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid #f0f0f0; }
+  .node-row:last-child { border-bottom: none; }
+  .node-row.cur { background: #fdf9f1; }
+  .node-no { width: 22px; height: 22px; border-radius: 50%; background: #f4f4f5; color: #909399; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .node-row.done .node-no { background: #e6f7e6; color: #67c23a; }
+  .node-row.cur .node-no { background: #0a85f1; color: #fff; }
+  .node-name { font-size: 13px; color: #303133; font-weight: 500; }
+  .node-desc { font-size: 12px; color: #909399; margin-top: 2px; line-height: 1.5; }
+  .node-ops { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .node-time { font-size: 12px; color: #c0c4cc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .hint-bar { background: #fdf6ec; border: 1px solid #f5dcb8; color: #8a5a12; border-radius: 4px; padding: 8px 10px; font-size: 12px; line-height: 1.65; margin-bottom: 8px; }
+  .phone-frame { display: flex; justify-content: center; background: #f7f8fa; border-radius: 6px; padding: 8px; }
+  .phone-frame iframe { width: 336px; height: 620px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .log-list { font-size: 12px; color: #606266; line-height: 2; max-height: 92px; overflow-y: auto; }
+  .log-list b { color: #303133; font-weight: 500; }
+  .log-empty { font-size: 12px; color: #c0c4cc; }
+  .aside-tip { font-size: 11px; color: #909399; text-align: center; margin-top: 8px; line-height: 1.6; }
+  .ship-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+  .ship-form .form-group { margin-bottom: 0; width: 190px; }
+  .confirm-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .confirm-line .txt { font-size: 12.5px; color: #606266; }
+  .confirm-line .txt b { color: #303133; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo"><img class="logo-icon" src="assets/logo-icon.png" alt="中商"><img class="logo-text-img" src="assets/logo-text.png" alt="IP授权管控系统"></div>
+    <div class="collapse-btn" onclick="toggleSidebar()"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+  </div>
+  <div class="topbar-menu">
+    <a class="topbar-menu-item" href="javascript:;"><svg viewBox="0 0 24 24"><path d="M21 4H3a2 2 0 00-2 2v12a2 2 0 002 2h18a2 2 0 002-2V6a2 2 0 00-2-2z"/><path d="M1 10h22"/></svg><span>基础管理</span></a>
+    <a class="topbar-menu-item" href="javascript:;"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>版权防伪</span></a>
+    <a class="topbar-menu-item active" href="javascript:;"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg><span>授权管控</span></a>
+    <a class="topbar-menu-item" href="javascript:;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg><span>系统设置</span></a>
+  </div>
+  <div class="topbar-right">
+    <span class="topbar-icon" title="消息"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg></span>
+    <span class="topbar-lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg><span>中/EN</span></span>
+    <span class="topbar-user"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>管理员</span></span>
+  </div>
+</div>
+
+<div class="app-body">
+  <div class="sidebar" id="sidebar">
+    <a class="menu-item" href="javascript:;"><span class="menu-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>数据概览</span></a>
+
+    <a class="menu-item open" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg></span><span>订单管理</span><span class="arrow"></span></a>
+    <div class="submenu open">
+      <a class="menu-item" href="javascript:;"><span>销售订单管理</span></a>
+      <a class="menu-item active" href="pc-admin.html"><span>订单进度维护</span></a>
+      <a class="menu-item" href="javascript:;"><span>发货管理</span></a>
+    </div>
+
+    <a class="menu-item" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><span>批次管理</span><span class="arrow"></span></a>
+    <div class="submenu">
+      <a class="menu-item" href="javascript:;"><span>原料批次管理</span></a>
+      <a class="menu-item" href="javascript:;"><span>生产批次管理</span></a>
+      <a class="menu-item" href="javascript:;"><span>环节定义配置</span></a>
+      <a class="menu-item" href="javascript:;"><span>质检报告</span></a>
+    </div>
+
+    <a class="menu-item" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></span><span>环节填报</span><span class="arrow"></span></a>
+    <div class="submenu">
+      <a class="menu-item" href="javascript:;"><span>环节信息填报</span></a>
+      <a class="menu-item" href="javascript:;"><span>填报任务派发</span></a>
+      <a class="menu-item" href="javascript:;"><span>填报审核管理</span></a>
+    </div>
+
+    <a class="menu-item" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span><span>标签订单管理</span><span class="arrow"></span></a>
+    <div class="submenu">
+      <a class="menu-item" href="javascript:;"><span>吊牌申请</span></a>
+      <a class="menu-item" href="javascript:;"><span>吊牌发货</span></a>
+    </div>
+
+    <a class="menu-item" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><span>查询工具</span><span class="arrow"></span></a>
+    <div class="submenu">
+      <a class="menu-item" href="javascript:;"><span>订单溯源查询</span></a>
+      <a class="menu-item" href="javascript:;"><span>数码查询</span></a>
+    </div>
+
+    <a class="menu-item" href="javascript:;" onclick="toggleSubmenu(this)"><span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg></span><span>系统设置</span><span class="arrow"></span></a>
+    <div class="submenu">
+      <a class="menu-item" href="javascript:;"><span>角色管理</span></a>
+      <a class="menu-item" href="javascript:;"><span>用户管理</span></a>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="tabs-nav"><div class="tab-item active"><span>订单进度</span><span class="tab-close">×</span></div></div>
+
+    <div class="view-header">
+      <div class="v-title">订单进度</div>
+      <div class="v-sub" id="headSub">整站自建 · 订单与 6 个溯源节点</div>
+      <div class="v-spacer"></div>
+      <span class="v-tag orange">演示数据</span>
+      <span class="v-tag gray">客户可见 6 个节点</span>
+    </div>
+
+    <div class="search-container"><div class="search-bar">
+      <div class="search-item"><label>订单编号</label><input placeholder="如 DC-DEMO-001" style="width:170px;"></div>
+      <div class="search-item"><label>客户</label><input placeholder="请输入客户名称"></div>
+      <div class="search-item"><label>订单状态</label><select>
+        <option>全部</option><option>待接单</option><option>生产中</option><option>待发货</option><option>已发货</option><option>已收货</option><option>已完成</option>
+      </select></div>
+      <div class="search-item"><label>预计出库</label><input type="date" style="width:130px;"><span style="color:#c0c4cc;">至</span><input type="date" style="width:130px;"></div>
+      <button class="btn btn-primary" onclick="toast('info','执行查询（演示环境为静态数据）')">查询</button>
+      <button class="btn btn-default" onclick="toast('info','已重置查询条件')">重置</button>
+    </div></div>
+
+    <div class="steps" id="stepsBar"></div>
+
+    <div class="progress-layout">
+      <div class="progress-main">
+        <div class="table-container">
+          <table class="data-table">
+            <thead><tr>
+              <th>订单编号</th><th>客户</th><th>品名 / 数量</th><th>订单状态</th>
+              <th>进度</th><th>最近更新</th><th>操作</th>
+            </tr></thead>
+            <tbody id="orderBody"></tbody>
+          </table>
+          <div class="pagination">
+            <div class="pagination-left"><span class="page-total" id="pageTotal">共 4 条</span></div>
+            <div class="pagination-right">
+              <select class="page-size-select"><option>10条/页</option><option>20条/页</option><option>50条/页</option></select>
+              <div class="page-btns">
+                <span class="page-btn prev disabled"></span>
+                <span class="page-btn active">1</span>
+                <span class="page-btn next"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>订单进度维护 <span style="font-size:12px;font-weight:400;color:#909399" id="curOrderNo"></span></span>
+            <span class="ct-extra">管理员维护展示层节点，可覆盖展示信息</span>
+          </div>
+          <div class="hint-bar">
+            to B 客户可见 <b>6 个节点</b>：原料采集 / 原料粗洗 / 精细加工 / 拼配打包 / 品质检验 / 产品出库。工厂端小程序/PDA 按环节填报、经「填报审核管理」通过后写入；本页可关联生产批次、同时修改节点或覆盖展示信息（留原因），只给文字、地区和完成（或预计）日期，不放图片。
+          </div>
+          <div id="nodeList"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #ebeef5;flex-wrap:wrap">
+            <button class="btn btn-primary" id="btnAdvance">完成当前节点并通知客户</button>
+            <button class="btn btn-default" id="btnAll">一键跑完全流程</button>
+            <button class="btn btn-default" id="btnReset">重置演示</button>
+            <span style="flex:1"></span>
+            <span style="font-size:12px;color:#c0c4cc">快捷键 N 推进 · R 重置</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">发货登记与运输信息<span class="ct-extra">产品出库后同步给客户</span></div>
+          <div class="ship-form">
+            <div class="form-group"><div class="form-label">车辆</div><input class="form-input" id="shipVehicle" placeholder="如 厢式货车 1 辆"></div>
+            <div class="form-group"><div class="form-label">车牌</div><input class="form-input" id="shipPlate" placeholder="如 皖N·D8E2F"></div>
+            <div class="form-group"><div class="form-label">司机电话</div><input class="form-input" id="shipPhone" placeholder="如 138****0000"></div>
+            <div class="form-group"><div class="form-label">运单号</div><input class="form-input" id="shipTracking" placeholder="如 YD-DEMO-20261215"></div>
+            <button class="btn btn-primary" id="btnShip">保存并同步客户</button>
+          </div>
+          <div class="form-tip" style="margin-top:8px" id="shipTip">未到发货节点；可先填写，产品出库节点完成后才会推送到客户页。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">确认收货<span class="ct-extra">对应品牌方端「扫码确认收货」；是否双动作待法务确认</span></div>
+          <div class="confirm-line">
+            <span class="txt" id="confirmTxt">待产品出库后由客户确认</span>
+            <span style="flex:1"></span>
+            <button class="btn btn-default" id="btnFinish" disabled>订单完成</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">变更记录<span class="ct-extra">客户页「最近更新」取自此</span></div>
+          <div class="log-list" id="logBox"><div class="log-empty">暂无操作。点击「完成当前节点并通知客户」试试。</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">演示要点<span class="ct-extra">现场讲解用，客户不必看到</span></div>
+          <div class="info-row"><div class="info-label">对应需求</div><div class="info-value">正式报价单 v4 系统软件 39 项：企业后台（订单进度维护）+ 工厂端（环节填报 / 发货）+ 品牌方端（我的订单 / 扫码确认收货）+ 消费者查询</div></div>
+          <div class="info-row"><div class="info-label">to B 节点</div><div class="info-value">6 个节点；文字状态 + 日期 + 仅地区，当前节点给一句工艺说明</div></div>
+          <div class="info-row"><div class="info-label">批次号</div><div class="info-value">对外统一成品批次号；出库前暂以订单号占位</div></div>
+          <div class="info-row"><div class="info-label">确认收货</div><div class="info-value">对应品牌方端「扫码确认收货」：客户扫码进入订单页确认，回传后台；是否双动作待法务确认</div></div>
+          <div class="info-row"><div class="info-label">数据说明</div><div class="info-value" style="color:#e6a23c">全部为虚构示例，仅用于方案沟通</div></div>
+        </div>
+      </div>
+
+      <div class="progress-aside">
+        <div class="card">
+          <div class="card-title">客户视角预览<span class="ct-extra" onclick="openH5()">新窗口打开 ↗</span></div>
+          <div class="phone-frame">
+            <iframe id="h5Frame" src="h5-order-progress.html" title="客户扫码所见"></iframe>
+          </div>
+          <div class="aside-tip">客户扫批次码 / 吊牌二维码后在微信内打开这一页<br>点左侧「完成当前节点」，此处实时变化</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script>
+/* ================= 超8 公共交互（与 V5 原型同构：页内实现，不依赖 common.js） ================= */
+function toggleSidebar(){
+  var s = document.getElementById('sidebar');
+  if (s) s.classList.toggle('collapsed');
+}
+function toggleSubmenu(el){
+  var parent = el.parentElement;
+  var isOpen = el.classList.contains('open');
+  parent.querySelectorAll(':scope > .menu-item.open').forEach(function(sib){
+    if (sib === el) return;
+    sib.classList.remove('open');
+    var sub = sib.nextElementSibling;
+    if (sub && sub.classList.contains('submenu')) sub.classList.remove('open');
+  });
+  el.classList.toggle('open', !isOpen);
+  var submenu = el.nextElementSibling;
+  if (submenu && submenu.classList.contains('submenu')) submenu.classList.toggle('open', !isOpen);
+}
+function showToast(type, message){
+  var container = document.getElementById('toastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  var icons = { success:'✓', warning:'⚠', error:'✕', info:'ℹ' };
+  var t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.innerHTML = '<span class="toast-icon">' + (icons[type] || 'ℹ') + '</span><span class="toast-message">' + message + '</span>';
+  container.appendChild(t);
+  setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 300); }, 2600);
+}
+function toast(a, b){ showToast(b ? a : 'info', b || a); }
+
+/* ================= 演示数据 ================= */
+var NODES = [
+  { short:'原料采集', t:'原料采集', region:'黑龙江依安', doneAt:'12.01', eta:'',  desc:'原料采集完成，产地：中国 · 黑龙江依安' },
+  { short:'原料粗洗', t:'原料粗洗', region:'黑龙江依安', doneAt:'12.03', eta:'',  desc:'粗洗完成，出水浊度检测合格' },
+  { short:'精细加工', t:'精细加工', region:'安徽', doneAt:'', eta:'12.10', desc:'正在进行分选、水洗加工；预计 12月10日 完成精细加工；加工地区：安徽；本批次已完成原料采集及粗洗' },
+  { short:'拼配打包', t:'拼配打包', region:'安徽', doneAt:'', eta:'12.12', desc:'按订单规格拼配、打包' },
+  { short:'品质检验', t:'品质检验', region:'安徽', doneAt:'', eta:'12.13', desc:'成品检验；确认后开放检测报告及内部质检报告' },
+  { short:'产品出库', t:'产品出库', region:'安徽', doneAt:'', eta:'12.15', desc:'产品出库并同步运输信息；出库前批次号暂以订单号占位' }
+];
+
+var DEMO_SHIP = { vehicle:'厢式货车 1 辆（示例）', plate:'皖N·D8E2F（示例）', phone:'138****0000（示例）', tracking:'YD-DEMO-20261215（示例）' };
+
+var BASE_ORDERS = [
+  { no:'DC-DEMO-001', cust:'品牌客户 A（示例）', item:'依安精选白鹅绒', qty:'1,000 kg', due:'12-15', step:2, upd:'12-09 16:00', confirmed:false, confirmedAt:'', completed:false, transport:null },
+  { no:'DC-DEMO-002', cust:'品牌客户 B（示例）', item:'90% 白鸭绒', qty:'800 kg', due:'12-22', step:0, upd:'12-10 09:20', confirmed:false, confirmedAt:'', completed:false, transport:null },
+  { no:'DC-DEMO-003', cust:'品牌客户 C（示例）', item:'85% 灰鸭绒', qty:'600 kg', due:'12-18', step:5, upd:'12-12 11:05', confirmed:false, confirmedAt:'', completed:false, transport:null },
+  { no:'DC-DEMO-004', cust:'品牌客户 D（示例）', item:'95% 白鹅绒', qty:'500 kg', due:'12-13', step:6, upd:'12-13 15:30', confirmed:false, confirmedAt:'', completed:false, transport:DEMO_SHIP }
+];
+
+var state = { sel:0, orders:[], logs:[] };
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function pad(n){ return (n<10?'0':'')+n; }
+function nowText(){
+  var d = new Date();
+  return pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function nowDate(){
+  var d = new Date();
+  return pad(d.getMonth()+1) + '.' + pad(d.getDate());
+}
+
+function resetOrders(){
+  state.orders = clone(BASE_ORDERS).map(function(o){
+    var dd = [];
+    for (var i=0;i<o.step;i++) dd.push(NODES[i].doneAt || NODES[i].eta);
+    o.doneDates = dd;
+    return o;
+  });
+}
+
+function statusOf(o){
+  if (o.completed) return '已完成';
+  if (o.confirmed) return '已收货';
+  if (o.step >= 6) return '已发货';
+  if (o.step >= 5) return '待发货';
+  if (o.step >= 1) return '生产中';
+  return '待接单';
+}
+function statusTag(s){
+  if (s === '已完成' || s === '已收货') return 'tag-success';
+  if (s === '已发货' || s === '待发货') return 'tag-primary';
+  if (s === '生产中') return 'tag-warning';
+  return 'tag-info';
+}
+
+/* ================= 渲染：步骤条 ================= */
+function renderSteps(){
+  var o = state.orders[state.sel];
+  var html = '';
+  NODES.forEach(function(n,i){
+    var cls = i < o.step ? ' done' : (i === o.step && o.step < 6 ? ' active' : '');
+    var num = i < o.step ? '✓' : (i+1);
+    html += '<div class="step-item' + cls + '"><span class="sn">' + num + '</span><span class="sl">' + n.short + '</span></div>';
+    if (i < NODES.length - 1) html += '<div class="step-line"></div>';
+  });
+  document.getElementById('stepsBar').innerHTML = html;
+  document.getElementById('headSub').textContent = '整站自建 · 当前演示 ' + o.no + ' · ' + o.step + '/6 节点';
+}
+
+/* ================= 渲染：订单表 ================= */
+function renderTable(){
+  var tb = document.getElementById('orderBody');
+  tb.innerHTML = state.orders.map(function(o,i){
+    var st = statusOf(o);
+    return '<tr data-i="' + i + '" class="' + (i === state.sel ? 'sel' : '') + '">'
+      + '<td>' + o.no + '</td>'
+      + '<td>' + o.cust + '</td>'
+      + '<td>' + o.item + ' · ' + o.qty + '</td>'
+      + '<td><span class="tag ' + statusTag(st) + '">' + st + '</span></td>'
+      + '<td>' + o.step + '/6</td>'
+      + '<td>' + o.upd + '</td>'
+      + '<td><a class="action-link" data-sel="' + i + '">维护节点</a></td>'
+      + '</tr>';
+  }).join('');
+  tb.querySelectorAll('[data-sel]').forEach(function(a){
+    a.addEventListener('click', function(e){ e.stopPropagation(); selectOrder(+a.getAttribute('data-sel')); });
+  });
+  tb.querySelectorAll('tr').forEach(function(tr){
+    tr.addEventListener('click', function(){ selectOrder(+tr.getAttribute('data-i')); });
+  });
+  document.getElementById('pageTotal').textContent = '共 ' + state.orders.length + ' 条';
+}
+
+/* ================= 渲染：节点维护 ================= */
+function renderNodes(){
+  var o = state.orders[state.sel];
+  document.getElementById('curOrderNo').textContent = '· ' + o.no;
+  var html = NODES.map(function(n,i){
+    var cls = i < o.step ? ' done' : (i === o.step && o.step < 6 ? ' cur' : '');
+    var tag = i < o.step ? '<span class="tag tag-success">已完成</span>'
+            : (i === o.step && o.step < 6 ? '<span class="tag tag-warning">进行中</span>'
+            : '<span class="tag tag-info">未开始</span>');
+    var time = '';
+    if (i < o.step) time = '完成 ' + (o.doneDates[i] || n.doneAt || n.eta || '');
+    else if (n.eta) time = '预计 ' + n.eta;
+    var op = (i === o.step && o.step < 6) ? '<a class="action-link" data-adv="1">标记完成</a>' : '';
+    return '<div class="node-row' + cls + '">'
+      + '<div class="node-no">' + (i < o.step ? '✓' : i+1) + '</div>'
+      + '<div><div class="node-name">' + n.t + '<span style="font-size:11px;color:#c0c4cc;font-weight:400;margin-left:6px">' + n.region + '</span></div><div class="node-desc">' + n.desc + '</div></div>'
+      + '<div class="node-ops">' + tag + '<span class="node-time">' + (time || '—') + '</span>' + op + '</div>'
+      + '</div>';
+  }).join('');
+  document.getElementById('nodeList').innerHTML = html;
+  document.querySelectorAll('[data-adv]').forEach(function(a){ a.addEventListener('click', advance); });
+  document.getElementById('btnAdvance').disabled = o.step >= 6;
+  document.getElementById('btnAll').disabled = o.step >= 6;
+  document.getElementById('btnAdvance').style.opacity = o.step >= 6 ? .5 : 1;
+  document.getElementById('btnAll').style.opacity = o.step >= 6 ? .5 : 1;
+}
+
+/* ================= 渲染：发货登记 & 确认收货 ================= */
+function renderShipAndConfirm(){
+  var o = state.orders[state.sel];
+  var t = o.transport || {};
+  document.getElementById('shipVehicle').value = t.vehicle || '';
+  document.getElementById('shipPlate').value = t.plate || '';
+  document.getElementById('shipPhone').value = t.phone || '';
+  document.getElementById('shipTracking').value = t.tracking || '';
+  var tip = document.getElementById('shipTip');
+  if (o.step >= 6) {
+    tip.textContent = '产品已出库：填写并保存后推送到客户页「运输信息」模块。';
+    tip.style.color = '#67c23a';
+  } else {
+    tip.textContent = '未到发货节点；可先填写，产品出库节点完成后才会推送到客户页。';
+    tip.style.color = '#909399';
+  }
+  document.getElementById('btnShip').disabled = o.step < 6;
+  document.getElementById('btnShip').style.opacity = o.step < 6 ? .5 : 1;
+
+  var ct = document.getElementById('confirmTxt');
+  if (o.confirmed) {
+    var pv = o.confirmPhone ? ' · 手机号凭证 <b>' + o.confirmPhone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') + '</b>' : '';
+    ct.innerHTML = '客户已确认收货' + pv + ' · <b>' + (o.confirmedAt || '—') + '</b>' + (o.completed ? ' · 订单已完成' : '');
+  } else if (o.step >= 6) {
+    ct.innerHTML = '已发货，等待客户在订单页点击「确认收货」（可在右侧预览里点）';
+  } else {
+    ct.innerHTML = '待产品出库后由客户确认';
+  }
+  var bf = document.getElementById('btnFinish');
+  bf.disabled = !(o.confirmed && !o.completed);
+  bf.style.opacity = bf.disabled ? .5 : 1;
+}
+
+/* ================= 渲染：变更记录 ================= */
+function renderLog(){
+  var box = document.getElementById('logBox');
+  if (!state.logs.length) {
+    box.innerHTML = '<div class="log-empty">暂无操作。点击「完成当前节点并通知客户」试试。</div>';
+    return;
+  }
+  box.innerHTML = state.logs.slice(0,12).map(function(l){
+    return '<div>' + l.time + ' · <b>' + l.no + '</b> ' + l.text + '</div>';
+  }).join('');
+}
+
+/* ================= 推送客户页 ================= */
+function pushH5(){
+  var f = document.getElementById('h5Frame');
+  if (!f || !f.contentWindow) return;
+  var o = state.orders[state.sel];
+  f.contentWindow.postMessage({
+    type:'liuqiao-progress',
+    order:{
+      no:o.no, cust:o.cust, qty:o.qty, orderDate:'2026.11.28', item:o.item,
+      origin:'中国 · 黑龙江依安', originTag:'ORIGIN 01', spec:'800FP',
+      otype:'预定', due:o.due, step:o.step, upd:o.upd,
+      batch:'DEMO-BATCH-' + o.no.replace('DC-DEMO-', ''),
+      transport:o.transport, confirmed:o.confirmed, confirmedAt:o.confirmedAt, confirmPhone:o.confirmPhone || '',
+      doneDates:o.doneDates
+    }
+  }, '*');
+}
+
+function renderAll(){ renderSteps(); renderTable(); renderNodes(); renderShipAndConfirm(); renderLog(); pushH5(); }
+
+/* ================= 交互 ================= */
+function selectOrder(i){
+  state.sel = i;
+  renderAll();
+}
+
+function advance(){
+  var o = state.orders[state.sel];
+  if (o.step >= 6) return;
+  var finished = NODES[o.step].t;
+  o.doneDates.push(nowDate());
+  o.step++;
+  o.upd = nowText();
+  state.logs.unshift({ time:o.upd, no:o.no, text:'「' + finished + '」标记完成，已推送客户' });
+  if (o.step >= 6) {
+    if (!o.transport) o.transport = clone(DEMO_SHIP);
+    state.logs.unshift({ time:o.upd, no:o.no, text:'产品出库完成，已同步运输信息，等待客户确认收货' });
+  }
+  renderAll();
+  toast('success', '已更新「' + finished + '」，客户微信可查看');
+}
+
+document.getElementById('btnAdvance').addEventListener('click', advance);
+document.getElementById('btnAll').addEventListener('click', function(){
+  var o = state.orders[state.sel], n = 0;
+  while (o.step < 6) { o.doneDates.push(NODES[o.step].eta); o.step++; n++; }
+  o.upd = nowText();
+  if (!o.transport) o.transport = clone(DEMO_SHIP);
+  state.logs.unshift({ time:o.upd, no:o.no, text:'批量推进 ' + n + ' 个节点至「产品出库」，已同步运输信息' });
+  renderAll();
+  toast('success', '已推进至「产品出库」');
+});
+document.getElementById('btnReset').addEventListener('click', function(){
+  resetOrders(); state.logs = []; state.sel = 0;
+  renderAll();
+  toast('info', '已重置演示数据');
+});
+document.getElementById('btnShip').addEventListener('click', function(){
+  var o = state.orders[state.sel];
+  if (o.step < 6) { toast('warning', '产品出库节点完成后才能同步运输信息'); return; }
+  o.transport = {
+    vehicle: document.getElementById('shipVehicle').value.trim() || DEMO_SHIP.vehicle,
+    plate: document.getElementById('shipPlate').value.trim() || DEMO_SHIP.plate,
+    phone: document.getElementById('shipPhone').value.trim() || DEMO_SHIP.phone,
+    tracking: document.getElementById('shipTracking').value.trim() || DEMO_SHIP.tracking
+  };
+  o.upd = nowText();
+  state.logs.unshift({ time:o.upd, no:o.no, text:'运输信息已保存并同步客户' });
+  renderAll();
+  toast('success', '运输信息已同步给客户');
+});
+document.getElementById('btnFinish').addEventListener('click', function(){
+  var o = state.orders[state.sel];
+  if (!o.confirmed || o.completed) return;
+  o.completed = true;
+  o.upd = nowText();
+  state.logs.unshift({ time:o.upd, no:o.no, text:'客户已确认收货，订单标记完成' });
+  renderAll();
+  toast('success', '订单已完成');
+});
+
+/* 客户在预览页点击「确认收货」回传 */
+window.addEventListener('message', function(e){
+  var d = e.data;
+  if (!d || d.type !== 'liuqiao-confirm') return;
+  var o = null;
+  state.orders.forEach(function(x){ if (x.no === d.no) o = x; });
+  if (!o || o.confirmed) return;
+  if (o.step < 6) return;
+  o.confirmed = true;
+  o.confirmPhone = d.phone || '';
+  o.confirmedAt = nowText();
+  o.upd = nowText();
+  state.logs.unshift({ time:o.upd, no:o.no, text:'客户在订单页确认收货' });
+  renderAll();
+  toast('success', o.no + ' 客户已确认收货');
+});
+
+function openH5(){ window.open('h5-order-progress.html', '_blank'); }
+
+document.addEventListener('keydown', function(e){
+  var tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  var k = (e.key || '').toLowerCase();
+  if (k === 'n') { e.preventDefault(); advance(); }
+  if (k === 'r') { e.preventDefault(); document.getElementById('btnReset').click(); }
+});
+
+document.getElementById('h5Frame').addEventListener('load', function(){ setTimeout(pushH5, 60); });
+
+function init(){
+  resetOrders();
+  renderAll();
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>

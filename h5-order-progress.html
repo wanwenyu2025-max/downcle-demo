@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#16234a">
+<title>订单进度 · Downcle 品牌客户服务中心</title>
+<style>
+/* ============================================================
+   Downcle · 订单追踪 H5  v3（v2 精修）
+   设计方向：状态优先 / 渐进披露 / 精致商务（非泛 AI 审美）
+   - 4pt 间距栅格   - 语义化配色 token（带品牌蓝调的中性色）
+   - 正文 >=14px    - 触摸目标 >=44px   - focus-visible 焦点环
+   ============================================================ */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  /* 品牌 & 语义色 */
+  --navy-900:#111c3d; --navy-800:#16234a; --navy-700:#1c2f63;
+  --blue-600:#1567cc; --blue-500:#2c82e0; --blue-050:#eef5ff;
+  --amber:#e8a33d; --amber-ink:#9a6208; --amber-bg:#fff8ec; --amber-line:#f4dfb6;
+  --success:#2f9e5f; --success-bg:#e9f6ee; --success-ink:#287a49;
+  /* 中性色（带极淡蓝调，避免死灰） */
+  --ink:#1c2739; --ink-2:#47536a; --muted:#69758a; --faint:#8792a4;
+  --line:#e5eaf1; --line-2:#eef1f6; --bg:#f4f6fa; --surface:#fff;
+  /* 排版 / 空间 / 圆角 / 阴影 */
+  --font:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+  --sh-1:0 1px 2px rgba(20,32,64,.04); --sh-2:0 4px 16px rgba(20,32,64,.06);
+  --focus:0 0 0 3px rgba(44,130,224,.35);
+}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;font-kerning:normal}
+button,input{font-family:inherit}
+button:focus{outline:none}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue-600);outline-offset:2px}
+.tabular{font-variant-numeric:tabular-nums}
+.page{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+
+/* ---------- 顶栏 ---------- */
+.nav{height:52px;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 var(--sp-4);position:sticky;top:0;z-index:20}
+.nav .logo{height:28px;width:auto;display:block}
+.nav .r{margin-left:auto;font-size:10px;letter-spacing:1.6px;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.body{flex:1;padding:var(--sp-3) var(--sp-3) calc(var(--sp-8) + env(safe-area-inset-bottom))}
+
+/* ---------- 状态 Hero（第一视觉） ---------- */
+.hero{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:var(--sp-5) var(--sp-5) var(--sp-4);margin-bottom:var(--sp-3);color:#fff;
+  background:linear-gradient(155deg,var(--navy-900) 0%,var(--navy-800) 46%,var(--navy-700) 78%,var(--blue-600) 140%)}
+.hero::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,transparent 1px 10px)}
+.hero::after{content:'';position:absolute;right:-70px;top:-90px;width:230px;height:230px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 38% 38%,rgba(120,180,255,.22),rgba(120,180,255,0) 68%)}
+.hero .plume{position:absolute;right:12px;top:10px;width:84px;height:84px;opacity:.13;pointer-events:none}
+.hero .plume svg{width:100%;height:100%;stroke:#fff;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.hero .inner{position:relative;z-index:1}
+.eyebrow{font-size:10.5px;letter-spacing:1.5px;color:rgba(255,255,255,.62);text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.eyebrow i{width:14px;height:1px;background:rgba(255,255,255,.5);display:inline-block}
+.no-row{display:flex;align-items:center;gap:8px;margin-top:9px}
+.no-label{font-size:11px;color:rgba(255,255,255,.6)}
+.no-val{font-size:13px;font-weight:600;font-family:ui-monospace,Consolas,monospace;letter-spacing:.4px;color:#fff}
+.copy-btn{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 8px;margin-left:2px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.08);color:rgba(255,255,255,.86);border-radius:6px;font-size:10.5px;cursor:pointer;transition:.18s}
+.copy-btn:hover{background:rgba(255,255,255,.16)}
+.copy-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.status-line{display:flex;align-items:baseline;gap:10px;margin-top:var(--sp-4)}
+.now-title{font-size:27px;font-weight:750;letter-spacing:.5px;line-height:1.2}
+.status-chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;white-space:nowrap;align-self:center}
+.status-chip.doing{background:rgba(232,163,61,.2);border-color:rgba(255,201,110,.5);color:#ffd68c}
+.status-chip.done{background:rgba(60,190,120,.2);border-color:rgba(120,225,170,.45);color:#a9f0c6}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;margin-right:5px;vertical-align:1px;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,163,61,.55)}70%{box-shadow:0 0 0 7px rgba(232,163,61,0)}100%{box-shadow:0 0 0 0 rgba(232,163,61,0)}}
+
+/* 分段进度轨道 —— 全站视觉锚点 */
+.stepper{display:flex;margin-top:var(--sp-5);margin-bottom:var(--sp-2);position:relative}
+.step{flex:1;min-width:0;background:none;border:0;padding:0 0 2px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:inherit;position:relative;-webkit-tap-highlight-color:transparent}
+.step:not(:last-child)::after{content:'';position:absolute;top:11px;left:calc(50% + 14px);right:calc(-50% + 14px);height:2px;background:rgba(255,255,255,.2)}
+.step.done:not(:last-child)::after{background:#5aa9f5}
+.step-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;z-index:1;position:relative;
+  background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.42);color:rgba(255,255,255,.7);transition:.2s}
+.step.done .step-dot{background:#4a97e8;border-color:#6db1f3;color:#fff}
+.step.cur .step-dot{background:var(--amber);border-color:#ffd18a;color:#513308;box-shadow:0 0 0 4px rgba(232,163,61,.22)}
+.step-label{font-size:10.5px;color:rgba(255,255,255,.6);letter-spacing:.3px;white-space:nowrap}
+.step.done .step-label{color:rgba(255,255,255,.82)}
+.step.cur .step-label{color:#fff;font-weight:700}
+
+/* 指标条 */
+.metrics{display:grid;grid-template-columns:1.1fr .9fr 1.2fr;gap:var(--sp-2);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:1px solid rgba(255,255,255,.16)}
+.metric .k{font-size:10.5px;color:rgba(255,255,255,.58);letter-spacing:.2px}
+.metric .v{font-size:14.5px;font-weight:700;margin-top:3px;color:#fff;white-space:nowrap}
+.metric .v small{font-size:10.5px;font-weight:500;color:rgba(255,255,255,.62)}
+.metric .v.sm{font-size:12.5px;font-weight:500;color:rgba(255,255,255,.86)}
+
+/* ---------- 通用卡片 / 分区 ---------- */
+.card{background:var(--surface);border-radius:var(--r-md);padding:var(--sp-4) var(--sp-4);margin-bottom:var(--sp-3);box-shadow:var(--sh-1)}
+.sec-t{font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:var(--sp-3);letter-spacing:.2px;color:var(--ink)}
+.sec-t .x{font-size:11px;color:var(--muted);font-weight:400}
+.divider{height:1px;background:var(--line-2);margin:var(--sp-4) 0}
+.group + .group{margin-top:var(--sp-1)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3) var(--sp-4)}
+.kv .k{font-size:11px;color:var(--muted);letter-spacing:.2px}
+.kv .v{font-size:14px;font-weight:600;margin-top:2px;line-height:1.45}
+.kv .v.sm{font-size:13px;font-weight:500}
+.kv .full{grid-column:1 / -1}
+.origin-tag{display:inline-block;font-size:9.5px;letter-spacing:.8px;color:#fff;background:var(--navy-800);padding:2px 6px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.batch{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;letter-spacing:.3px}
+.inline-copy{display:inline-flex;align-items:center;gap:6px}
+.mini-copy{border:0;background:none;color:var(--blue-600);cursor:pointer;padding:4px;min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
+.mini-copy:hover{background:var(--blue-050)}
+.mini-copy svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.prod-name{font-size:17px;font-weight:700;letter-spacing:.2px}
+
+/* ---------- 当前环节聚焦卡 ---------- */
+.focus{background:linear-gradient(135deg,var(--amber-bg),#fffdf8);border:1px solid var(--amber-line);border-radius:var(--r-md);padding:var(--sp-4);margin-bottom:var(--sp-3);position:relative;overflow:hidden}
+.focus::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--amber),#f5c877)}
+.focus .f-label{font-size:11px;color:var(--amber-ink);display:flex;align-items:center;gap:6px;font-weight:600;letter-spacing:.3px}
+.focus .f-title{font-size:17px;font-weight:700;color:#7a4e0d;margin-top:5px}
+.focus .f-desc{font-size:12px;color:#806b4e;line-height:1.6;margin-top:6px}
+.focus .f-foot{display:flex;gap:var(--sp-6);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed var(--amber-line)}
+.focus .f-foot .k{font-size:10.5px;color:#a98a5c}
+.focus .f-foot .v{font-size:13px;font-weight:700;color:var(--amber-ink);margin-top:2px}
+.focus.done{background:linear-gradient(135deg,var(--success-bg),#f8fdf9);border-color:#cfe9d8}
+.focus.done::before{background:linear-gradient(var(--success),#7ccb9b)}
+.focus.done .f-label,.focus.done .f-title,.focus.done .f-foot .v{color:var(--success-ink)}
+.focus.done .f-foot{border-color:#cfe9d8}
+
+/* ---------- 溯源时间轴（渐进披露：详情默认收起，点击展开） ---------- */
+.tl{position:relative;padding-left:26px}
+.tl-i{position:relative;padding:0;margin-bottom:var(--sp-3)}
+.tl-i:last-child{margin-bottom:0}
+.tl-i::before{content:'';position:absolute;left:-18.5px;top:18px;bottom:-18px;width:2px;background:var(--line)}
+.tl-i:last-child::before{display:none}
+.tl-i.done::before{background:var(--blue-500)}
+.tl-i.cur::before{background:linear-gradient(var(--amber),var(--line))}
+.tl-i summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:8px;min-height:36px;border-radius:var(--r-sm);-webkit-tap-highlight-color:transparent}
+.tl-i summary::-webkit-details-marker{display:none}
+.tl-chev{flex:0 0 auto;width:18px;height:18px;margin-top:2px;color:#b6bfcd;transition:color .18s,transform .18s}
+.tl-chev svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.tl-i summary:hover .tl-chev{color:var(--blue-600)}
+.tl-i details[open] .tl-chev{transform:rotate(180deg);color:var(--blue-600)}
+.tl-i.cur details[open] .tl-chev{color:var(--amber-ink)}
+.tl-d{position:absolute;left:-26px;top:2px;width:15px;height:15px;border-radius:50%;background:var(--surface);border:2px solid #d9e0ea;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;z-index:2;line-height:1;font-weight:700}
+.tl-i.done .tl-d{background:var(--blue-500);border-color:var(--blue-500)}
+.tl-i.cur .tl-d{background:var(--amber);border-color:var(--amber);animation:pulse 1.8s infinite}
+.tl-i.future .tl-d{background:var(--surface);border-color:#dbe2ec}
+.tl-body{flex:1;min-width:0}
+.tl-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.tl-t{font-size:13.5px;color:var(--muted);font-weight:500}
+.tl-i.done .tl-t{color:var(--ink);font-weight:650}
+.tl-i.cur .tl-t{color:var(--amber-ink);font-weight:700}
+.tl-date{font-size:10.5px;font-weight:500;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:4px;background:var(--line-2);color:var(--muted)}
+.tl-i.done .tl-date{background:var(--blue-050);color:var(--blue-600)}
+.tl-i.cur .tl-date{background:#fff3dd;color:var(--amber-ink)}
+.tl-st{font-size:10.5px;font-weight:500;padding:1px 6px;border-radius:4px;background:var(--line-2);color:var(--muted);margin-left:auto;white-space:nowrap}
+.tl-i.done .tl-st{background:var(--success-bg);color:var(--success-ink)}
+.tl-i.cur .tl-st{background:#fff3dd;color:var(--amber-ink)}
+.tl-region{font-size:11px;color:var(--faint);margin-top:2px}
+.tl-x{font-size:11.5px;color:var(--ink-2);line-height:1.6;margin-top:8px;padding:9px 11px;background:var(--bg);border-left:2px solid var(--blue-500);border-radius:0 6px 6px 0}
+.tl-i.cur .tl-x{background:var(--amber-bg);border-color:var(--amber);color:#7a6344}
+.tl-i.future .tl-x{border-color:#cfd7e3}
+
+/* ---------- 品质凭证 ---------- */
+.doc-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.doc-ic{width:34px;height:34px;border-radius:var(--r-sm);background:var(--blue-050);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.doc-ic svg{width:17px;height:17px;stroke:var(--blue-600);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-size:13px;font-weight:600;color:var(--ink)}
+.doc-sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.45}
+.doc-state{font-size:10.5px;white-space:nowrap;padding:3px 9px;border-radius:5px;background:var(--line-2);color:var(--muted);font-weight:500}
+.doc-state.open{background:var(--success-bg);color:var(--success-ink)}
+.doc-state.wait{background:#fff5e6;color:var(--amber-ink)}
+
+/* ---------- 运输信息 ---------- */
+.empty-state{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.65;background:var(--bg);border-radius:var(--r-sm);padding:var(--sp-3)}
+.empty-state svg{width:16px;height:16px;stroke:var(--faint);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;margin-top:2px}
+.empty-state b{color:var(--ink-2);font-weight:600}
+.tr-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3) var(--sp-4)}
+.tr-grid .k{font-size:11px;color:var(--muted)}
+.tr-grid .v{font-size:13px;font-weight:600;margin-top:2px;word-break:break-all}
+
+/* ---------- 确认收货 ---------- */
+.confirm-note{font-size:12px;color:var(--ink-2);line-height:1.65}
+.cbtn{height:46px;border-radius:10px;border:0;width:100%;font-size:14px;font-weight:650;letter-spacing:.3px;cursor:pointer;transition:.18s;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.cbtn.main{background:var(--blue-600);color:#fff;box-shadow:0 5px 14px rgba(21,103,204,.25)}
+.cbtn.main:hover{background:#115bb8}
+.cbtn.main:active{transform:scale(.99)}
+.cbtn.off{background:#eff2f6;color:#9aa5b5;cursor:not-allowed}
+.cinput{height:46px;border:1px solid #dce3ed;border-radius:10px;padding:0 13px;font-size:14px;width:100%;outline:none;color:var(--ink);background:#fff;transition:.18s}
+.cinput:focus{border-color:var(--blue-600);box-shadow:var(--focus)}
+.cinput::placeholder{color:#9aa5b5}
+.confirm-hint{font-size:11px;color:var(--muted);line-height:1.5}
+.confirm-box{display:flex;flex-direction:column;gap:10px}
+.done-box{display:flex;align-items:center;gap:11px;background:var(--success-bg);border-radius:10px;padding:12px}
+.done-ic{width:26px;height:26px;border-radius:50%;background:var(--success);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.done-ic svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.done-t{font-size:13px;font-weight:650;color:var(--success-ink)}
+.done-s{font-size:11px;color:#5c9270;margin-top:2px}
+
+/* ---------- 页脚 / 轻提示 ---------- */
+.declare{font-size:10.5px;color:var(--faint);line-height:1.75;text-align:center;margin-top:var(--sp-5);padding:0 var(--sp-2)}
+.toast{position:fixed;left:50%;bottom:74px;transform:translate(-50%,10px);background:rgba(17,28,61,.94);color:#fff;font-size:12.5px;padding:10px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:.25s;z-index:60;white-space:nowrap;max-width:86%}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+@media (min-width:520px){
+  body{background:linear-gradient(180deg,#e9eef6 0%,#f4f6fa 340px)}
+  .page{box-shadow:0 0 0 1px rgba(20,32,64,.05),0 30px 70px rgba(20,32,64,.12)}
+  .body{padding-left:var(--sp-5);padding-right:var(--sp-5)}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="nav">
+    <img class="logo" src="data:image/png;base64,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" alt="Downcle">
+    <span class="r">Order Tracking</span>
+  </div>
+
+  <main class="body" id="main">
+    <!-- ① 状态 Hero：回答「到哪了」 -->
+    <section class="hero" aria-label="订单当前进度">
+      <div class="plume" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M54 8c-22 2-38 14-38 32a10 10 0 0010 10c18 0 28-18 28-42z"/><path d="M12 58c6-12 14-20 26-26"/><path d="M30 34l10 2M34 26l8 2"/></svg></div>
+      <div class="inner">
+        <div class="eyebrow"><i></i>DOWNCLE · 品牌客户服务中心</div>
+        <div class="no-row">
+          <span class="no-label">订单号</span>
+          <span class="no-val" id="heroNo">DC-DEMO-001</span>
+          <button class="copy-btn" id="copyNo" aria-label="复制订单号">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>复制
+          </button>
+        </div>
+        <div class="status-line">
+          <h1 class="now-title" id="nowTitle" aria-live="polite">精细加工中</h1>
+          <span class="status-chip doing" id="nowChip"><span class="live-dot" id="nowDot"></span>进行中</span>
+        </div>
+
+        <div class="stepper" id="stepper" role="tablist" aria-label="6 个生产节点，点击查看节点详情"></div>
+
+        <div class="metrics">
+          <div class="metric"><div class="k">预计出库</div><div class="v" id="dueVal">12月15日</div></div>
+          <div class="metric"><div class="k">已完成节点</div><div class="v"><span id="doneVal">2</span><small> / 6</small></div></div>
+          <div class="metric"><div class="k">最近更新</div><div class="v sm" id="nowUpd">12月9日 16:00</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 当前环节聚焦：紧跟状态，回答「现在在做什么 / 还要多久」 -->
+    <section class="focus" id="focusCard" aria-label="当前环节详情"></section>
+
+    <!-- ③ 订单与产品（合并原「客户订单」「产品信息」，用分隔线而非多卡片） -->
+    <section class="card" aria-label="订单与产品信息">
+      <div class="group">
+        <div class="sec-t">客户订单</div>
+        <div class="kv">
+          <div><div class="k">客户</div><div class="v" id="custName">品牌客户 A（示例）</div></div>
+          <div><div class="k">采购数量</div><div class="v" id="qtyVal">1,000 kg</div></div>
+          <div><div class="k">下单日期</div><div class="v" id="orderDate">2026.11.28</div></div>
+          <div><div class="k">订单类型</div><div class="v" id="otypeVal">预定</div></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="group">
+        <div class="sec-t">产品信息</div>
+        <div class="kv">
+          <div class="full"><div class="k">品名</div><div class="v prod-name" id="itemName">依安精选白鹅绒</div></div>
+          <div class="full"><div class="k">产地</div><div class="v sm" id="originVal"><span class="origin-tag">ORIGIN 01</span>中国 · 黑龙江依安</div></div>
+          <div><div class="k">产品规格</div><div class="v sm" id="specVal">800FP</div></div>
+          <div>
+            <div class="k">最终成品批次号</div>
+            <div class="v inline-copy"><span class="batch" id="batchVal">DEMO-BATCH-001</span>
+              <button class="mini-copy" id="copyBatch" aria-label="复制批次号"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 完整溯源：渐进披露，点击节点展开说明 -->
+    <section class="card" aria-label="动态溯源">
+      <div class="sec-t">动态溯源<span class="x" id="tlHint">已完成 2 / 6 个节点</span></div>
+      <div class="tl" id="tl"></div>
+    </section>
+
+    <!-- ⑤ 品质凭证 -->
+    <section class="card" aria-label="品质凭证">
+      <div class="sec-t">品质凭证<span class="x">品质检验确认后开放</span></div>
+      <div class="doc-row">
+        <div class="doc-ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <div class="doc-info"><div class="doc-name">内部质检合格报告</div><div class="doc-sub">品质检验确认后开放</div></div>
+        <span class="doc-state wait" id="reportState">待开放</span>
+      </div>
+    </section>
+
+    <!-- ⑥ 运输信息 -->
+    <section class="card" aria-label="运输信息">
+      <div class="sec-t">运输信息</div>
+      <div id="transportBox"></div>
+    </section>
+
+    <!-- ⑦ 确认收货 -->
+    <section class="card" aria-label="确认收货">
+      <div class="sec-t">确认收货</div>
+      <div id="confirmBox"></div>
+    </section>
+
+    <p class="declare">示例数据：客户、订单、日期、数量及进度均为演示示例，非真实订单或正式报告。</p>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============ 数据（原文案完整保留） ============ */
+var NODE_DEFS = [
+  { t:'原料采集', short:'采集', region:'黑龙江依安', doneAt:'12.01', desc:'原料采集完成，产地：中国 · 黑龙江依安' },
+  { t:'原料粗洗', short:'粗洗', region:'黑龙江依安', doneAt:'12.03', desc:'粗洗完成，出水浊度检测合格' },
+  { t:'精细加工', short:'加工', region:'安徽', eta:'12.10', desc:'正在进行分选、水洗加工；预计 12月10日 完成精细加工；加工地区：安徽；本批次已完成原料采集及粗洗' },
+  { t:'拼配打包', short:'拼配', region:'安徽', eta:'12.12', desc:'按订单规格拼配、打包' },
+  { t:'品质检验', short:'质检', region:'安徽', eta:'12.13', desc:'品质检验；确认后开放内部质检合格报告' },
+  { t:'产品出库', short:'出库', region:'安徽', eta:'12.15', desc:'产品出库并同步运输信息' }
+];
+var DEFAULT_ORDER = {
+  no:'DC-DEMO-001', cust:'品牌客户 A（示例）', qty:'1,000 kg', orderDate:'2026.11.28',
+  item:'依安精选白鹅绒', origin:'中国 · 黑龙江依安', originTag:'ORIGIN 01',
+  spec:'800FP', otype:'预定', due:'12月15日',
+  step:2, upd:'12月9日 16:00', batch:'DEMO-BATCH-001',
+  transport:null, confirmed:false, confirmedAt:'', confirmPhone:''
+};
+var state = { order: clone(DEFAULT_ORDER) };
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function nowText(){
+  var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+  return (d.getMonth()+1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function statusOf(o){
+  if (o.confirmed) return { title:'已确认收货', chip:'已收货', tone:'done' };
+  if (o.step >= 6) return { title:'已发货', chip:'已发货', tone:'done' };
+  if (o.step >= 5) return { title:'产品出库中', chip:'进行中', tone:'doing' };
+  if (o.step <= 0) return { title:'待接单', chip:'待接单', tone:'wait' };
+  return { title: NODE_DEFS[o.step].t + '中', chip:'进行中', tone:'doing' };
+}
+
+/* ============ 渲染 ============ */
+function render(){
+  var o = state.order, st = statusOf(o), done = Math.min(o.step, 6);
+
+  document.getElementById('heroNo').textContent = o.no;
+  document.getElementById('custName').textContent = o.cust;
+  document.getElementById('qtyVal').textContent = o.qty;
+  document.getElementById('orderDate').textContent = o.orderDate;
+  document.getElementById('itemName').textContent = o.item;
+  document.getElementById('originVal').innerHTML = '<span class="origin-tag">' + (o.originTag || 'ORIGIN') + '</span>' + o.origin;
+  document.getElementById('specVal').textContent = o.spec;
+  document.getElementById('batchVal').textContent = o.batch;
+  document.getElementById('otypeVal').textContent = o.otype;
+
+  document.getElementById('nowTitle').textContent = st.title;
+  document.getElementById('nowUpd').textContent = o.confirmed ? ('收货确认 ' + (o.confirmedAt || '—')) : o.upd;
+  document.getElementById('dueVal').textContent = o.due;
+  document.getElementById('doneVal').textContent = done;
+
+  var chip = document.getElementById('nowChip');
+  chip.className = 'status-chip' + (st.tone === 'done' ? ' done' : (st.tone === 'doing' ? ' doing' : ''));
+  chip.innerHTML = (st.tone === 'wait' ? '' : '<span class="live-dot" id="nowDot"></span>') + st.chip;
+  var dot = document.getElementById('nowDot');
+  if (dot && st.tone !== 'doing'){ dot.style.animation = 'none'; dot.style.background = st.tone === 'done' ? '#5cd393' : '#c0c8d0'; }
+
+  var rs = document.getElementById('reportState');
+  rs.className = 'doc-state ' + (o.step >= 5 ? 'open' : 'wait');
+  rs.textContent = o.step >= 5 ? '已开放' : '待开放';
+
+  renderStepper(o, done);
+  renderFocus(o, done);
+  renderNodes(o, done);
+  renderTransport(o);
+  renderConfirm(o);
+}
+
+/* 分段进度轨道：状态优先的可视化锚点，点击定位到对应节点 */
+function renderStepper(o, done){
+  var box = document.getElementById('stepper'), html = '';
+  NODE_DEFS.forEach(function(n, i){
+    var cls = i < done ? ' done' : (i === done ? ' cur' : ' future');
+    html += '<button class="step' + cls + '" role="tab" data-i="' + i + '" aria-selected="' + (i === done) + '" '
+         +  'aria-label="' + n.t + '，' + (i < done ? '已完成' : (i === done ? '当前节点' : '未开始')) + '" title="' + n.t + '">'
+         +  '<span class="step-dot">' + (i < done ? '✓' : '') + '</span>'
+         +  '<span class="step-label">' + n.short + '</span></button>';
+  });
+  box.innerHTML = html;
+  Array.prototype.forEach.call(box.querySelectorAll('.step'), function(b){
+    b.addEventListener('click', function(){
+      var i = +b.getAttribute('data-i');
+      var target = document.querySelectorAll('#tl .tl-i')[i];
+      if (target){ var d = target.querySelector('details'); if (d) d.open = true; target.scrollIntoView({ behavior:'smooth', block:'center' }); }
+    });
+  });
+}
+
+/* 当前环节聚焦卡 */
+function renderFocus(o, done){
+  var box = document.getElementById('focusCard');
+  if (done >= 6){
+    box.className = 'focus done';
+    box.innerHTML = '<div class="f-label">✓ 全链路已完成</div>'
+      + '<div class="f-title">' + (o.confirmed ? '已确认收货' : '产品已出库') + '</div>'
+      + '<div class="f-desc">' + (o.confirmed ? '产品已出库并确认收货，本批次溯源档案已完整。' : '产品出库完成，等待客户确认收货。') + '</div>'
+      + '<div class="f-foot"><div><div class="k">批次号</div><div class="v">' + o.batch + '</div></div><div><div class="k">预计出库</div><div class="v">' + o.due + '</div></div></div>';
+    return;
+  }
+  if (done === 0){
+    box.className = 'focus';
+    box.innerHTML = '<div class="f-label"><span class="live-dot" style="background:#c0c8d0;animation:none"></span>待开始</div>'
+      + '<div class="f-title">等待接单</div><div class="f-desc">订单待接单，接单后开始原料采集。</div>'
+      + '<div class="f-foot"><div><div class="k">下一节点</div><div class="v">原料采集</div></div><div><div class="k">预计出库</div><div class="v">' + o.due + '</div></div></div>';
+    return;
+  }
+  var cur = NODE_DEFS[done];
+  box.className = 'focus';
+  box.innerHTML = '<div class="f-label"><span class="live-dot"></span>当前环节</div>'
+    + '<div class="f-title">' + cur.t + '</div>'
+    + '<div class="f-desc">' + cur.desc + '</div>'
+    + '<div class="f-foot"><div><div class="k">所在地区</div><div class="v">' + cur.region + '</div></div>'
+    + '<div><div class="k">' + (cur.eta ? '预计完成' : '节点') + '</div><div class="v">' + (cur.eta || '进行中') + '</div></div>'
+    + '<div><div class="k">预计出库</div><div class="v">' + o.due + '</div></div></div>';
+}
+
+/* 时间轴：详情用 details 渐进披露；DOM 中始终保留 6 个节点 */
+function renderNodes(o, done){
+  document.getElementById('tlHint').textContent = done >= 6 ? '全部节点已完成' : '6 个节点 · 点击展开';
+  var html = '';
+  NODE_DEFS.forEach(function(n, i){
+    var cls = i < done ? ' done' : (i === done ? ' cur' : ' future');
+    var date = i < done ? ('完成 ' + ((o.doneDates && o.doneDates[i]) || n.doneAt || ''))
+             : (n.eta ? ('预计 ' + n.eta) : '');
+    var stTxt = i < done ? '已完成' : (i === done ? '进行中' : '未开始');
+    var detail = i < done ? n.desc : (i === done ? n.desc : ('计划：' + n.t + '（' + n.region + '）' + (n.eta ? '，预计 ' + n.eta : '')));
+    html += '<div class="tl-i' + cls + '" data-i="' + i + '">'
+      + '<span class="tl-d">' + (i < done ? '✓' : '') + '</span>'
+      + '<details><summary><div class="tl-body">'
+      + '<div class="tl-head"><span class="tl-t">' + n.t + '</span>'
+      + (date ? '<span class="tl-date">' + date + '</span>' : '')
+      + '<span class="tl-st">' + stTxt + '</span></div>'
+      + '<div class="tl-region">地区：' + n.region + '</div>'
+      + '</div><span class="tl-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="tl-x">' + detail + '</div></details></div>';
+  });
+  document.getElementById('tl').innerHTML = html;
+}
+
+/* 运输信息 */
+function renderTransport(o){
+  var box = document.getElementById('transportBox');
+  if (!o.transport || o.step < 6){
+    box.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>'
+      + '<span>产品出库后更新运输信息：<b>车辆、车牌、司机电话、运单号</b>。</span></div>';
+    return;
+  }
+  var t = o.transport;
+  box.innerHTML = '<div class="tr-grid">'
+    + '<div><div class="k">车辆</div><div class="v">' + (t.vehicle || '—') + '</div></div>'
+    + '<div><div class="k">车牌</div><div class="v">' + (t.plate || '—') + '</div></div>'
+    + '<div><div class="k">司机电话</div><div class="v">' + (t.phone || '—') + '</div></div>'
+    + '<div><div class="k">运单号</div><div class="v">' + (t.tracking || '—') + '</div></div></div>';
+}
+
+/* 确认收货 */
+function renderConfirm(o){
+  var box = document.getElementById('confirmBox');
+  if (o.confirmed){
+    box.innerHTML = '<div class="done-box"><span class="done-ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>'
+      + '<div><div class="done-t">已确认收货</div><div class="done-s">'
+      + (o.confirmPhone ? ('手机号凭证 ' + maskPhone(o.confirmPhone) + ' · ') : '') + (o.confirmedAt || '') + '</div></div></div>';
+    return;
+  }
+  if (o.step >= 6){
+    box.innerHTML = '<div class="confirm-box"><div class="confirm-note">货物已出库发运。收到货物并验收后，请输入收货人手机号并确认收货。</div>'
+      + '<input class="cinput" id="confirmPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入收货人手机号（作为确认凭证）" aria-label="收货人手机号">'
+      + '<div class="confirm-hint">手机号仅作为本次确认收货的凭证留存。</div>'
+      + '<button class="cbtn main" id="btnConfirm">确认收货</button></div>';
+    document.getElementById('btnConfirm').addEventListener('click', doConfirm);
+    return;
+  }
+  box.innerHTML = '<div class="confirm-box"><div class="confirm-note">产品出库并同步运输信息后，可在此确认收货。</div>'
+    + '<button class="cbtn off" disabled>确认收货</button></div>';
+}
+
+/* ============ 交互 ============ */
+function doConfirm(){
+  var o = state.order;
+  if (o.confirmed || o.step < 6) return;
+  var inp = document.getElementById('confirmPhone');
+  var phone = inp ? inp.value.replace(/\s+/g, '') : '';
+  if (!/^1[3-9]\d{9}$/.test(phone)){ toast('请输入正确的手机号'); if (inp) inp.focus(); return; }
+  o.confirmed = true; o.confirmPhone = phone; o.confirmedAt = nowText();
+  render(); toast('已确认收货');
+  if (window.parent && window.parent !== window){
+    try { window.parent.postMessage({ type:'liuqiao-confirm', no:o.no, phone:o.confirmPhone }, '*'); } catch(e){}
+  }
+}
+function maskPhone(p){ return p ? (p.slice(0,3) + '****' + p.slice(7)) : ''; }
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('on'); }, 2200);
+}
+function copyText(text, okMsg){
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); toast(okMsg); } catch(e){ toast('复制失败，请长按选择'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+  } else fallback();
+}
+document.getElementById('copyNo').addEventListener('click', function(){ copyText(state.order.no, '订单号已复制'); });
+document.getElementById('copyBatch').addEventListener('click', function(){ copyText(state.order.batch, '批次号已复制'); });
+
+/* 接收后台推送（与 pc-admin 实时联动，协议保持不变） */
+window.addEventListener('message', function(e){
+  var d = e.data;
+  if (!d || d.type !== 'liuqiao-progress') return;
+  state.order = clone(d.order);
+  render();
+});
+
+render();
+window.addEventListener('load', render);
+</script>
+</body>
+</html>
